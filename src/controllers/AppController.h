@@ -4,8 +4,10 @@
 #include <QObject>
 #include "model/Enums.h"
 #include "Vision.h"
+#include "Location.h"
 
 class CameraController;
+class MountController;
 class MainWindow;
 
 class AppController : public QObject {
@@ -16,28 +18,37 @@ public:
 
 private:
     CameraController* cameraController;
+    MountController* mountController;
     MainWindow* mainWindow;
 
     void setupConnections();
     void updateTabAvailability();
 
     VisionResult latestVisionResult;
+    GeoLocation location;
 
 private slots:
     // UI → Controller
     void onCameraConnectRequested(int cameraIndex);
-    void onExposureChangeRequest(int value);
-    void onGainChangeRequest(int value);
+    void onExposureChangeRequested(int value);
+    void onGainChangeRequested(int value);
     void onExposureUnitChangeRequested(ExposureUnit unit);
     void onDefineULRequested();
     void onDefineLRRequested();
     void onROIResetRequested();
     void onAutodetectTargetRequested();
+    void onMountConnectRequested(std::string port);
+    void onLocationSetRequested(QString latitude, QString longitude, QString altitude);
+    void onSlewBtnPressed(SlewDirection direction);
+    void onSlewBtnReleased();
+    void onSlewFasterRequested();
+    void onSlewSlowerRequested();
 
     // Controller → UI
     void onNewVisionResult(VisionResult vr);
     void onCameraConnected();
     void onCameraDisconnected();
+    void onLocationSet(double latitude, double longitude, double altitude);
 };
 
 #endif // APPCONTROLLER_H

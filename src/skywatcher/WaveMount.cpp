@@ -6,8 +6,7 @@
 #include <iostream>
 #include <stdexcept>
 
-WaveMount::WaveMount(const std::string &portPath, int baud)
-    : portPath(portPath), baud(baud)
+WaveMount::WaveMount()
 {
 }
 
@@ -16,7 +15,7 @@ WaveMount::~WaveMount()
     disconnect();
 }
 
-bool WaveMount::openSerial()
+bool WaveMount::openSerial(std::string &portPath, int baud)
 {
     fd = open(portPath.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd < 0)
@@ -69,12 +68,12 @@ void WaveMount::closeSerial()
     }
 }
 
-bool WaveMount::connect()
+bool WaveMount::connect(std::string &portPath, int baud)
 {
     if (connected)
         return true;
 
-    if (!openSerial())
+    if (!openSerial(portPath, baud))
         return false;
 
     mount.setPortFD(fd);
@@ -133,14 +132,14 @@ void WaveMount::gotoAltAzDeg(double altDeg, double azDeg)
         return;
     }
 
-    if (alignmentModel.solved) {
+    /*if (alignmentModel.solved) {
         AltAzCoords trueCoords{altDeg, azDeg};
         AltAzCoords mountCoords = alignmentModel.trueSkyToMount(trueCoords);
         altDeg = mountCoords.alt;
         azDeg = mountCoords.az;
 
         std::cout << "gotoAltAzDeg:: Corrected Mount Alt/Az: Altitude = " << altDeg << ", Azimuth = " << azDeg << std::endl;
-    }
+    }*/
 
     long altSteps = altDegToSteps(altDeg);
     long azSteps  = azDegToSteps(azDeg);
@@ -236,22 +235,24 @@ bool WaveMount::isSlewing()
     return mount.IsRARunning() || mount.IsDERunning();
 }
 
-void WaveMount::stopAll()
+bool WaveMount::stopAll()
 {
     if (!connected)
-        return;
+        return false;
 
     try
     {
         mount.StopRA();
     }
-    catch (...) { }
+    catch (...) { return false; }
 
     try
     {
         mount.StopDE();
     }
-    catch (...) { }
+    catch (...) { return false; }
+
+    return true;
 }
 
 uint32_t WaveMount::raEncoder()
@@ -272,7 +273,7 @@ uint32_t WaveMount::deEncoder()
 //    return currentAltDeg >= 0.0 && currentAltDeg <= 90.0;
 //}
 
-AltAzCoords WaveMount::getCurrentTrueAltAz() {
+/*AltAzCoords WaveMount::getCurrentTrueAltAz() {
     double azDeg, altDeg;
     getEncodersDeg(azDeg, altDeg);
 
@@ -287,7 +288,7 @@ AltAzCoords WaveMount::getCurrentTrueAltAz() {
     } else {
         return getCurrentRawAltAz();
     }
-}
+}*/
 
 AltAzCoords WaveMount::getCurrentRawAltAz() {
     double azDeg, altDeg;
@@ -326,11 +327,11 @@ double WaveMount::EncoderToDegrees(uint32_t step, uint32_t initstep, uint32_t to
     return angle;   // Always 0–360°, no hemisphere logic
 }
 
-void WaveMount::syncToAltAz(double trueAltDeg, double trueAzDeg) {
+/*void WaveMount::syncToAltAz(double trueAltDeg, double trueAzDeg) {
     getCurrentRawAltAz();
     alignmentModel.addSample(AltAzCoords{trueAltDeg, trueAzDeg}, AltAzCoords{currentAltDeg, currentAzDeg});
 }
 
 bool WaveMount::solveAlignmentModel() {
     return alignmentModel.solve();
-}
+}*/

@@ -41,6 +41,13 @@ namespace {
             "border: 1px solid #b0b0b0;"
             "background: #e0e0e0;"
             "}"
+            "QPushButton:pressed {"
+            "background: #d0d0d0;"
+            "}"
+            "QPushButton:disabled {"
+            "background: #f0f0f0;"
+            "color: #8a8a8a;"
+            "}"
         );
         return button;
     }
@@ -56,6 +63,13 @@ namespace {
             "font-size: 13px;"
             "border: 1px solid #b0b0b0;"
             "background: #e0e0e0;"
+            "}"
+            "QPushButton:pressed {"
+            "background: #d0d0d0;"
+            "}"
+            "QPushButton:disabled {"
+            "background: #f0f0f0;"
+            "color: #8a8a8a;"
             "}"
         );
         return button;
@@ -100,6 +114,7 @@ void MountTab::setupUI() {
     connectionLayout->addWidget(portPathLine);
 
     connectButton = new QPushButton("Connect");
+    connectButton->setCheckable(false);
     connectionLayout->addWidget(connectButton);
 
     contentLayout->addWidget(connectionGroup);
@@ -124,13 +139,33 @@ void MountTab::setupUI() {
     longitudeLine = new QLineEdit("0.0");
     longitudeLine->setPlaceholderText("Longitude");
 
+    altitudeLine = new QLineEdit("0.0");
+    altitudeLine->setPlaceholderText("Altitude");
+
     latitudeLabel = new QLabel("Lat : 0.0°");
     longitudeLabel = new QLabel("Long : 0.0°");
+    altitudeLabel = new QLabel("Alt : 0.0m");
+
+    for (QLineEdit* edit : {latitudeLine, longitudeLine, altitudeLine}) {
+        edit->setMinimumWidth(0);
+        edit->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    }
+
+    for (QLabel* label : {latitudeLabel, longitudeLabel, altitudeLabel}) {
+        label->setMinimumWidth(0);
+        label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    }
+
+    locationTxtLayout->setColumnStretch(0, 1);
+    locationTxtLayout->setColumnStretch(1, 1);
+    locationTxtLayout->setColumnStretch(2, 1);
 
     locationTxtLayout->addWidget(latitudeLine, 0, 0);
     locationTxtLayout->addWidget(longitudeLine, 0, 1);
+    locationTxtLayout->addWidget(altitudeLine, 0, 2);
     locationTxtLayout->addWidget(latitudeLabel, 1, 0);
     locationTxtLayout->addWidget(longitudeLabel, 1, 1);
+    locationTxtLayout->addWidget(altitudeLabel, 1, 2);
 
     locationLayout->addLayout(locationTxtLayout);
 
@@ -151,20 +186,24 @@ void MountTab::setupUI() {
 
     starSelectCombo = new QComboBox();
     starSelectCombo->addItem("Select star");
+    starSelectCombo->setEnabled(false);
     alignmentLayout->addWidget(starSelectCombo);
 
     starSelected = new QLabel("No star selected");
     alignmentLayout->addWidget(starSelected);
 
     syncToStar = new QPushButton("Sync to star");
+    syncToStar->setEnabled(false);
     alignmentLayout->addWidget(syncToStar);
 
     QHBoxLayout* solveLayout = new QHBoxLayout();
     
     solveAlignment = new QPushButton("Solve model");
+    solveAlignment->setEnabled(false);
     solveAlignment->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
     resetAlignment = new QPushButton("Reset");
+    resetAlignment->setEnabled(false);
     resetAlignment->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
     solveLayout->addWidget(solveAlignment, 2);
@@ -304,11 +343,18 @@ void MountTab::setupUI() {
     stopButton->setSizePolicy(createFixedPolicy());
     stopButton->setStyleSheet(
         "QPushButton {"
-        "background-color: #b00000;"
+        "background-color: #ee0000;"
         "color: white;"
         "font-size: 14px;"
         "font-weight: bold;"
         "border: 1px solid #888;"
+        "}"
+        "QPushButton:pressed {"
+        "background: #b00000;"
+        "}"
+        "QPushButton:disabled {"
+        "background: #7a0000;"
+        "color: #8a8a8a;"
         "}"
     );
 
@@ -317,8 +363,6 @@ void MountTab::setupUI() {
     slewBtnLayout->addWidget(slewFasterButton, 3, 2);
 
     mountLayout->addWidget(slewGroup);
-
-
 
     setLayout(mountLayout);
 }
@@ -329,10 +373,77 @@ void MountTab::setupConnections() {
         emit mountConnectRequested(portPathLine->text().toStdString());
     });
 
+    //Location
+    connect(setLocationButton, &QPushButton::clicked, this, [this] {
+        emit locationSetRequested(latitudeLine->text(), longitudeLine->text(), altitudeLine->text());
+    });
+
+    //Slew buttons pressed
+    connect(slewUpButton, &QPushButton::pressed, this, [this] {
+        emit slewBtnPressed(SlewDirection::up);
+    });
+    connect(slewLeftButton, &QPushButton::pressed, this, [this] {
+        emit slewBtnPressed(SlewDirection::left);
+    });
+    connect(slewRightButton, &QPushButton::pressed, this, [this] {
+        emit slewBtnPressed(SlewDirection::right);
+    });
+    connect(slewDownButton, &QPushButton::pressed, this, [this] {
+        emit slewBtnPressed(SlewDirection::down);
+    });
+
+    //Slew buttons released
+    connect(slewLeftButton, &QPushButton::released, this, [this] {
+        emit slewBtnReleased();
+    });
+    connect(slewRightButton, &QPushButton::released, this, [this] {
+        emit slewBtnReleased();
+    });
+    connect(slewUpButton, &QPushButton::released, this, [this] {
+        emit slewBtnReleased();
+    });
+    connect(slewDownButton, &QPushButton::released, this, [this] {
+        emit slewBtnReleased();
+    });
+
+    //Slew speed change
+    connect(slewFasterButton, &QPushButton::released, 
+        this, &MountTab::slewFasterRequested);
+    connect(slewSlowerButton, &QPushButton::released, 
+        this, &MountTab::slewSlowerRequested);
+
 }
 
 void MountTab::setMountConnected() {
     portPathLine->setReadOnly(true);
     connectButton->setChecked(true);
     connectButton->setText("Connected");
+
+    slewLeftButton->setEnabled(true);
+    slewRightButton->setEnabled(true);
+    slewUpButton->setEnabled(true);
+    slewDownButton->setEnabled(true);
+
+    slewFasterButton->setEnabled(true); // this should depend on the speed...
+    slewSlowerButton->setEnabled(true);
+
+    //The rest too like Goto etc
+}
+
+void MountTab::setLocation(double latitude, double longitude, double altitude) {
+    latitudeLabel->setText(QString("Lat: %1°").arg(latitude, 0, 'f', 4));
+    longitudeLabel->setText(QString("Lon: %1°").arg(longitude, 0, 'f', 4));
+    altitudeLabel->setText(QString("Alt: %1m").arg(altitude, 0, 'f', 1));
+
+    starSelectCombo->setEnabled(true);
+    syncToStar->setEnabled(true);
+    solveAlignment->setEnabled(true);
+    resetAlignment->setEnabled(true);
+}
+
+void MountTab::setSlewSpeed(int siderealSpeed, bool min, bool max) {
+    slewSpeedLabel->setText(QString("%1 x").arg(siderealSpeed));
+
+    slewFasterButton->setEnabled(!max);
+    slewSlowerButton->setEnabled(!min);
 }

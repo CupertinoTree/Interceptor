@@ -27,7 +27,7 @@ void MainWindow::setupUI()
     layout->addWidget(videoLabel, 1);
 
     tabWidget = new QTabWidget(this);
-    tabWidget->setMaximumWidth(250);
+    tabWidget->setMaximumWidth(300);
 
     cameraTab = new CameraTab(this);
     tabWidget->addTab(cameraTab, "Camera");
@@ -43,7 +43,10 @@ void MainWindow::setupUI()
 }
 
 void MainWindow::setupConnections()
-{
+{   
+    //
+    // CameraTab
+    //
     connect(cameraTab, &CameraTab::cameraConnectRequested,
             this, &MainWindow::cameraConnectRequested);
 
@@ -67,6 +70,27 @@ void MainWindow::setupConnections()
 
     connect(cameraTab, &CameraTab::autodetectTargetRequested,
             this, &MainWindow::autodetectTargetRequested);
+
+    //
+    // Mount Tab
+    //
+    connect(mountTab, &MountTab::mountConnectRequested, 
+            this, &MainWindow::mountConnectRequested);
+
+    connect(mountTab, &MountTab::locationSetRequested,
+            this, &MainWindow::locationSetRequested);
+
+    connect(mountTab, &MountTab::slewBtnPressed,
+            this, &MainWindow::slewBtnPressed);
+
+    connect(mountTab, &MountTab::slewBtnReleased,
+            this, &MainWindow::slewBtnReleased);
+
+    connect(mountTab, &MountTab::slewFasterRequested,
+            this, &MainWindow::slewFasterRequested);
+
+    connect(mountTab, &MountTab::slewSlowerRequested,
+            this, &MainWindow::slewSlowerRequested);
 }
 
 void MainWindow::showErrorDialog(const QString &message)
@@ -131,12 +155,12 @@ void MainWindow::setAutodetect(bool autodetect) {
     cameraTab->setAutodetect(autodetect);
 }
 
-void MainWindow::onGainApplied(int value)
+void MainWindow::setGainApplied(int value)
 {
     cameraTab->setGainValue(value);
 }
 
-void MainWindow::onExposureTimeApplied(int value, QString unit)
+void MainWindow::setExposureTimeApplied(int value, QString unit)
 {
     cameraTab->setExposureValue(value, unit);
 }
@@ -163,4 +187,16 @@ void MainWindow::setCameraListEmpty() {
 
 void MainWindow::setCameraList(QStringList list) {
     cameraTab->setCameraList(list);
+}
+
+void MainWindow::setMountConnected() {
+    mountTab->setMountConnected();
+}
+
+
+void MainWindow::setLocation(double latitude, double longitude, double altitude) {
+    mountTab->setLocation(latitude, longitude, altitude);
+}
+void MainWindow::setSlewSpeed(int siderealSpeed, bool min, bool max) {
+    mountTab->setSlewSpeed(siderealSpeed, min, max);
 }

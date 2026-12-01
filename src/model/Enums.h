@@ -6,4 +6,17 @@ enum class ExposureUnit {
     ms
 };
 
+enum class SlewDirection {
+    left,
+    right,
+    up,
+    down
+};
+
+enum class MountState {
+    idle,
+    gotoInProgress,
+    slewInProgress
+};
+
 #endif // ENUMS_H

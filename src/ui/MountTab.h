@@ -2,6 +2,7 @@
 #define MOUNTTAB_H
 
 #include <QWidget>
+#include "Enums.h"
 
 class QLabel;
 class QPushButton;
@@ -14,17 +15,17 @@ public:
     explicit MountTab(QWidget* parent = nullptr);
 
     void setMountConnected();
+    void setLocation(double latitude, double longitude, double altitude);
+    void setSlewSpeed(int siderealSpeed, bool min, bool max);
 
 signals:
     void mountConnectRequested(std::string port);
+    void locationSetRequested(QString latitude, QString longitude, QString altitude);
     void slewFasterRequested();
     void slewSlowerRequested();
-    void slewUpPressed();
-    void slewLeftPressed();
-    void slewRightPressed();
-    void slewDownPressed();
+    void stopSlewRequested();
+    void slewBtnPressed(SlewDirection direction);
     void slewBtnReleased();
-    void stopSlewPressed();
 
 private:
     void setupConnections();
@@ -33,6 +34,7 @@ private:
     QLabel* slewSpeedLabel;
     QLabel* latitudeLabel;
     QLabel* longitudeLabel;
+    QLabel* altitudeLabel;
     QLabel* starSelected;
     QLabel* alignResult;
 
@@ -54,6 +56,7 @@ private:
     QLineEdit* portPathLine;
     QLineEdit* latitudeLine;
     QLineEdit* longitudeLine;
+    QLineEdit* altitudeLine;
     QLineEdit* raHour;
     QLineEdit* raMin;
     QLineEdit* raSec;

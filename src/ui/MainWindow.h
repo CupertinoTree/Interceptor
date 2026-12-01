@@ -29,15 +29,19 @@ public:
     //void setTabsEnabled(bool cameraEnabled, bool mountEnabled, bool trackingEnabled);
     void showErrorDialog(const QString& message);
 
-    void onGainApplied(int value);
-    void onExposureTimeApplied(int value, QString unit);
+    void setGainApplied(int value);
+    void setExposureTimeApplied(int value, QString unit);
     void setCameraConnected();
     void setCameraDisconnected();
     void setCameraListEmpty();
     void setCameraList(QStringList list);
 
+    void setMountConnected();
+    void setLocation(double latitude, double longitude, double altitude);
+    void setSlewSpeed(int siderealSpeed, bool min, bool max);
+
 signals:
-    // CameraTab → AppController
+    // CameraTab to AppController
     void cameraConnectRequested(int cameraIndex);
     void exposureChangeRequested(int value);
     void gainChangeRequested(int value);
@@ -46,6 +50,14 @@ signals:
     void defineLRRequested();
     void roiResetRequested();
     void autodetectTargetRequested();
+
+    //MountTab to AppController
+    void mountConnectRequested(std::string port);
+    void locationSetRequested(QString latitude, QString longitude, QString altitude);
+    void slewBtnPressed(SlewDirection direction);
+    void slewBtnReleased();
+    void slewFasterRequested();
+    void slewSlowerRequested();
 
 private:
     void setupUI();
