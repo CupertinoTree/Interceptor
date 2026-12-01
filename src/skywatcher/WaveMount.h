@@ -7,13 +7,12 @@
 class WaveMount
 {
 public:
-    explicit WaveMount(const std::string &portPath,
-                       int baud = 115200);
+    explicit WaveMount();
 
     ~WaveMount();
 
     // Open serial, handshake, init encoders
-    bool connect();
+    bool connect(std::string &portPath, int baud);
     void disconnect();
 
     bool isConnected() const { return connected; }
@@ -37,7 +36,7 @@ public:
     bool isInSafeAltitude();
 
     // Stop both axes immediately (emergency stop)
-    void stopAll();
+    bool stopAll();
 
     // Read encoders
 
@@ -46,7 +45,7 @@ public:
 
     void gotoAltAzDeg(double altDeg, double azDeg);
 
-    AlignmentModel alignmentModel;
+    //AlignmentModel alignmentModel;
     
     AltAzCoords getCurrentTrueAltAz();
     AltAzCoords getCurrentRawAltAz();
@@ -62,12 +61,10 @@ private:
     long azDegToSteps(double azDeg);
 
 private:
-    bool openSerial();
+    bool openSerial(std::string &portPath, int baud);
     void closeSerial();
 
 public:
-    std::string portPath;
-    int         baud;
     int         fd        = -1;
     bool        connected = false;
 

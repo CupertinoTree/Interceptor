@@ -1,14 +1,17 @@
 #include "AppController.h"
 #include "CameraController.h"
+#include "MountController.h"
 #include "ui/MainWindow.h"
 #include <iostream>
 
 AppController::AppController(MainWindow* mw, QObject* parent)
     : QObject(parent),
       mainWindow(mw),
-      cameraController(new CameraController(this))
+      cameraController(new CameraController(this)),
+      mountController(new MountController(this))
 {
-    setupConnections();
+        setupConnections();
+        mountController->setDefaultLocation();
 }
 
 AppController::~AppController() { 
@@ -17,78 +20,109 @@ AppController::~AppController() {
 
 void AppController::setupConnections()
 {
-    //
-    // UI → Controller
-    //
-    connect(mainWindow, &MainWindow::cameraConnectRequested,
-            this, &AppController::onCameraConnectRequested);
+        //
+        // UI → Controller
+        //
+        connect(mainWindow, &MainWindow::cameraConnectRequested,
+                this, &AppController::onCameraConnectRequested);
 
-    connect(mainWindow, &MainWindow::exposureChangeRequested,
-            this, &AppController::onExposureChangeRequest);
+        connect(mainWindow, &MainWindow::exposureChangeRequested,
+                this, &AppController::onExposureChangeRequested);
 
-    connect(mainWindow, &MainWindow::gainChangeRequested,
-            this, &AppController::onGainChangeRequest);
+        connect(mainWindow, &MainWindow::gainChangeRequested,
+                this, &AppController::onGainChangeRequested);
 
-    connect(mainWindow, &MainWindow::exposureUnitChangeRequested,
-            this, &AppController::onExposureUnitChangeRequested);
+        connect(mainWindow, &MainWindow::exposureUnitChangeRequested,
+                this, &AppController::onExposureUnitChangeRequested);
 
-    connect(mainWindow, &MainWindow::defineULRequested,
-            this, &AppController::onDefineULRequested);
+        connect(mainWindow, &MainWindow::defineULRequested,
+                this, &AppController::onDefineULRequested);
 
-    connect(mainWindow, &MainWindow::defineLRRequested,
-            this, &AppController::onDefineLRRequested);
+        connect(mainWindow, &MainWindow::defineLRRequested,
+                this, &AppController::onDefineLRRequested);
 
-    connect(mainWindow, &MainWindow::roiResetRequested,
-            this, &AppController::onROIResetRequested);
+        connect(mainWindow, &MainWindow::roiResetRequested,
+                this, &AppController::onROIResetRequested);
 
-    connect(mainWindow, &MainWindow::autodetectTargetRequested,
-            this, &AppController::onAutodetectTargetRequested);
+        connect(mainWindow, &MainWindow::autodetectTargetRequested,
+                this, &AppController::onAutodetectTargetRequested);
 
+        connect(mainWindow, &MainWindow::mountConnectRequested,
+                this, &AppController::onMountConnectRequested);
+        
+        connect(mainWindow, &MainWindow::locationSetRequested,
+                this, &AppController::onLocationSetRequested);
+        
 
-    //
-    // Controller → UI
-    //
-    connect(cameraController, &CameraController::cameraConnected,
-            this, &AppController::onCameraConnected);
+        connect(mainWindow, &MainWindow::slewBtnPressed,
+                this, &AppController::onSlewBtnPressed);
 
-    connect(cameraController, &CameraController::cameraDisconnected,
-            this, &AppController::onCameraDisconnected);
+        connect(mainWindow, &MainWindow::slewBtnReleased,
+                this, &AppController::onSlewBtnReleased);
 
-    connect(cameraController, &CameraController::errorMessage,
-            mainWindow, &MainWindow::showErrorDialog);
-    
-    connect(cameraController, &CameraController::frameReadyForUI,
-            mainWindow, &MainWindow::setFrame);
+        connect(mainWindow, &MainWindow::slewFasterRequested,
+                this, &AppController::onSlewFasterRequested);
 
-    connect(cameraController, &CameraController::setCameraListEmpty,
-            mainWindow, &MainWindow::setCameraListEmpty);
+        connect(mainWindow, &MainWindow::slewSlowerRequested,
+                this, &AppController::onSlewSlowerRequested);
 
-    connect(cameraController, &CameraController::setCameraList,
-            mainWindow, &MainWindow::setCameraList);
+        //
+        // Controller → UI
+        //
+        connect(cameraController, &CameraController::cameraConnected,
+                this, &AppController::onCameraConnected);
 
-    connect(cameraController, &CameraController::newVisionResult, 
-            this, &AppController::onNewVisionResult);
+        connect(cameraController, &CameraController::cameraDisconnected,
+                this, &AppController::onCameraDisconnected);
 
-    connect(cameraController, &CameraController::autodetectSet,
-            mainWindow, &MainWindow::setAutodetect);
+        connect(cameraController, &CameraController::errorMessage,
+                mainWindow, &MainWindow::showErrorDialog);
+        
+        connect(cameraController, &CameraController::frameReadyForUI,
+                mainWindow, &MainWindow::setFrame);
 
-    connect(cameraController, &CameraController::upperLeftSet,
-            mainWindow, &MainWindow::setUpperLeft);
+        connect(cameraController, &CameraController::setCameraListEmpty,
+                mainWindow, &MainWindow::setCameraListEmpty);
 
-    connect(cameraController, &CameraController::lowerRightSet,
-            mainWindow, &MainWindow::setLowerRight);
+        connect(cameraController, &CameraController::setCameraList,
+                mainWindow, &MainWindow::setCameraList);
 
-    connect(cameraController, &CameraController::ROISet,
-            mainWindow, &MainWindow::setROI);
+        connect(cameraController, &CameraController::newVisionResult, 
+                this, &AppController::onNewVisionResult);
 
-    connect(cameraController, &CameraController::fpsUpdated,
-            mainWindow, &MainWindow::setFPS);
+        connect(cameraController, &CameraController::autodetectSet,
+                mainWindow, &MainWindow::setAutodetect);
 
-    connect(cameraController, &CameraController::gainApplied,
-        mainWindow, &MainWindow::onGainApplied);
+        connect(cameraController, &CameraController::upperLeftSet,
+                mainWindow, &MainWindow::setUpperLeft);
 
-    connect(cameraController, &CameraController::exposureTimeApplied,
-        mainWindow, &MainWindow::onExposureTimeApplied);
+        connect(cameraController, &CameraController::lowerRightSet,
+                mainWindow, &MainWindow::setLowerRight);
+
+        connect(cameraController, &CameraController::ROISet,
+                mainWindow, &MainWindow::setROI);
+
+        connect(cameraController, &CameraController::fpsUpdated,
+                mainWindow, &MainWindow::setFPS);
+
+        connect(cameraController, &CameraController::gainApplied,
+                mainWindow, &MainWindow::setGainApplied);
+
+        connect(cameraController, &CameraController::exposureTimeApplied,
+                mainWindow, &MainWindow::setExposureTimeApplied);
+
+        // Mount controller
+        connect(mountController, &MountController::mountConnected,
+                mainWindow, &MainWindow::setMountConnected);
+
+        connect(mountController, &MountController::errorMessage,
+                mainWindow, &MainWindow::showErrorDialog);
+
+        connect(mountController, &MountController::locationSet,
+                this, &AppController::onLocationSet);
+
+        connect(mountController, &MountController::slewSpeedChanged,
+                mainWindow, &MainWindow::setSlewSpeed);
 
 }
 
@@ -105,12 +139,12 @@ void AppController::onAutodetectTargetRequested() {
     cameraController->setAutodetect();
 }
 
-void AppController::onGainChangeRequest(int value)
+void AppController::onGainChangeRequested(int value)
 {
     cameraController->setGain(value);
 }
 
-void AppController::onExposureChangeRequest(int value)
+void AppController::onExposureChangeRequested(int value)
 {
     cameraController->setExposure(value);
 }
@@ -130,6 +164,31 @@ void AppController::onDefineLRRequested() {
 
 void AppController::onROIResetRequested() {
     cameraController->resetROI();
+}
+
+// Mount Controller
+void AppController::onMountConnectRequested(std::string port) {
+    mountController->connectMount(port);
+}
+
+void AppController::onLocationSetRequested(QString latitude, QString longitude, QString altitude) {
+    mountController->setLocation(latitude, longitude, altitude);
+}
+
+void AppController::onSlewBtnPressed(SlewDirection direction) {
+        mountController->slewMount(direction);
+}
+
+void AppController::onSlewBtnReleased() {
+        mountController->stopSlew();
+}
+
+void AppController::onSlewFasterRequested() {
+        mountController->slewFaster();
+}
+
+void AppController::onSlewSlowerRequested() {
+        mountController->slewSlower();
 }
 
 //
@@ -156,4 +215,11 @@ void AppController::onCameraDisconnected()
     mainWindow->setCameraDisconnected();
     /////////////////////////////////////// Stop the tracking loop
     //mainWindow->setTabsEnabled(false, false, false);
+}
+
+void AppController::onLocationSet(double latitude, double longitude, double altitude) {
+    
+        location = GeoLocation{latitude, longitude, altitude, true};
+
+        mainWindow->setLocation(latitude, longitude, altitude);
 }
