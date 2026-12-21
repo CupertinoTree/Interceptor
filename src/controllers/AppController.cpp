@@ -52,7 +52,21 @@ void AppController::setupConnections()
         
         connect(mainWindow, &MainWindow::locationSetRequested,
                 this, &AppController::onLocationSetRequested);
+
+        connect(mainWindow, &MainWindow::syncToStarRequested,
+                this, &AppController::onSyncToStarRequested);
+
+        connect(mainWindow, &MainWindow::solveAlignmentRequested,
+                this, &AppController::onSolveAlignmentRequested);
+
+        connect(mainWindow, &MainWindow::gotoTargetRequested,
+                this, &AppController::onGotoTargetRequested);
+
+        connect(mainWindow, &MainWindow::gotoHomeRequested,
+                this, &AppController::onGotoHomeRequested);
         
+        connect(mainWindow, &MainWindow::resetAlignmentRequested,
+                this, &AppController::onResetAlignmentRequested);
 
         connect(mainWindow, &MainWindow::slewBtnPressed,
                 this, &AppController::onSlewBtnPressed);
@@ -121,6 +135,18 @@ void AppController::setupConnections()
         connect(mountController, &MountController::locationSet,
                 this, &AppController::onLocationSet);
 
+        connect(mountController, &MountController::starsListUpdated,
+                mainWindow, &MainWindow::updateStarsList);
+
+        connect(mountController, &MountController::syncStarAdded,
+                mainWindow, &MainWindow::syncStarAdded);
+
+        connect(mountController, &MountController::samplesCollected,
+                mainWindow, &MainWindow::samplesCollected);
+
+        connect(mountController, &MountController::alignmentModelSolved,
+                mainWindow, &MainWindow::alignmentModelSolved);
+
         connect(mountController, &MountController::slewSpeedChanged,
                 mainWindow, &MainWindow::setSlewSpeed);
 
@@ -173,6 +199,27 @@ void AppController::onMountConnectRequested(std::string port) {
 
 void AppController::onLocationSetRequested(QString latitude, QString longitude, QString altitude) {
     mountController->setLocation(latitude, longitude, altitude);
+}
+
+void AppController::onSyncToStarRequested(QString selectedStar) {
+        mountController->syncToStar(selectedStar);
+}
+
+void AppController::onSolveAlignmentRequested() {
+        mountController->solveAlignmentModel();
+}
+
+void AppController::onResetAlignmentRequested() {
+    //Updating the stars lists and resetting the alignment model is the same thing
+    mountController->updateStarsList(location);
+}
+
+void AppController::onGotoTargetRequested(QString raH, QString raM, QString raS, QString deD, QString deM, QString deS) {
+        mountController->gotoTarget(raH, raM, raS, deD, deM, deS);
+}
+
+void AppController::onGotoHomeRequested() {
+        mountController->gotoHome();
 }
 
 void AppController::onSlewBtnPressed(SlewDirection direction) {

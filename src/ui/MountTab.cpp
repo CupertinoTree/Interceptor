@@ -378,6 +378,43 @@ void MountTab::setupConnections() {
         emit locationSetRequested(latitudeLine->text(), longitudeLine->text(), altitudeLine->text());
     });
 
+    //Star alignment
+    connect(starSelectCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+        if (index == 0) {
+            starSelected->setText("No star selected");
+            syncToStar->setEnabled(false);
+        } else {
+            starSelected->setText(QString("Selected star: %1").arg(starSelectCombo->itemText(index)));
+            syncToStar->setEnabled(true);
+        }
+    });
+
+    connect(syncToStar, &QPushButton::clicked, this, [this] {
+        QString selectedStar = starSelectCombo->currentText();
+        if (selectedStar != "Select star") {
+            emit syncToStarRequested(selectedStar);
+        }
+    });
+
+    connect(solveAlignment, &QPushButton::clicked, this, [this] {
+        emit solveAlignmentRequested();
+    });
+
+    connect(resetAlignment, &QPushButton::pressed, this, [this] {
+        alignResult->setText("Model not solved.");
+        resetAlignment->setEnabled(false);
+        emit resetAlignmentRequested();
+    });
+
+    connect(gotoTarget, &QPushButton::clicked, this, [this] {
+        emit gotoTargetRequested(raHour->text(), raMin->text(), raSec->text(),
+                                 deDeg->text(), deMin->text(), deSec->text());
+    });
+
+    connect(gotoHome, &QPushButton::clicked, this, [this] {
+        emit gotoHomeRequested();
+    });
+
     //Slew buttons pressed
     connect(slewUpButton, &QPushButton::pressed, this, [this] {
         emit slewBtnPressed(SlewDirection::up);
@@ -419,6 +456,9 @@ void MountTab::setMountConnected() {
     connectButton->setChecked(true);
     connectButton->setText("Connected");
 
+    starSelectCombo->setEnabled(true);
+    syncToStar->setEnabled(true);
+
     slewLeftButton->setEnabled(true);
     slewRightButton->setEnabled(true);
     slewUpButton->setEnabled(true);
@@ -434,11 +474,33 @@ void MountTab::setLocation(double latitude, double longitude, double altitude) {
     latitudeLabel->setText(QString("Lat: %1°").arg(latitude, 0, 'f', 4));
     longitudeLabel->setText(QString("Lon: %1°").arg(longitude, 0, 'f', 4));
     altitudeLabel->setText(QString("Alt: %1m").arg(altitude, 0, 'f', 1));
+}
 
-    starSelectCombo->setEnabled(true);
-    syncToStar->setEnabled(true);
-    solveAlignment->setEnabled(true);
+void MountTab::updateStarsList(const std::vector<Star>& stars) {
+    starSelectCombo->clear();
+    starSelectCombo->addItem("Select star");
+
+    starSelected->setText("No star selected");
+
+    for (const Star& star : stars) {
+        QString starName = QString::fromStdString(star.name);
+        starSelectCombo->addItem(starName);
+    }
+}
+
+void MountTab::syncStarAdded(int sampleSize) {
+    alignResult->setText(QString("Sample added. Total samples: %1/3").arg(sampleSize));
     resetAlignment->setEnabled(true);
+}
+
+void MountTab::samplesCollected() {
+    solveAlignment->setEnabled(true);
+}
+
+void MountTab::alignmentModelSolved() {
+    alignResult->setText("Alignment model solved.");
+    solveAlignment->setEnabled(false);
+
 }
 
 void MountTab::setSlewSpeed(int siderealSpeed, bool min, bool max) {

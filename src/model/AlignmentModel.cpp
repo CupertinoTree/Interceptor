@@ -6,6 +6,8 @@
 static constexpr double DEG2RAD = M_PI / 180.0;
 static constexpr double RAD2DEG = 180.0 / M_PI;
 
+AlignmentModel::AlignmentModel() = default;
+
 Eigen::Vector3d AlignmentModel::altAzToVec(const AltAzCoords& aa) {
     double alt = aa.alt * DEG2RAD;
     double az  = aa.az  * DEG2RAD;
@@ -26,6 +28,17 @@ AltAzCoords AlignmentModel::vecToAltAz(const Eigen::Vector3d& v) {
 void AlignmentModel::addSample(const AltAzCoords& trueSky, const AltAzCoords& mount) {
     skyVecs_.push_back(altAzToVec(trueSky));
     mountVecs_.push_back(altAzToVec(mount));
+}
+
+int AlignmentModel::getSampleSize() {
+    return skyVecs_.size();
+}
+
+void AlignmentModel::clearSamples() {
+    skyVecs_.clear();
+    mountVecs_.clear();
+    R_ = Eigen::Matrix3d::Identity();
+    solved = false;
 }
 
 bool AlignmentModel::solve() {
@@ -98,7 +111,7 @@ double AlignmentModel::levelErrorDeg() const {
 
     double dot = std::clamp(z_sky.dot(z_true), -1.0, 1.0);
     double angRad = std::acos(dot);
-    return angRad * RAD2DEG;   // this is your level error
+    return angRad * RAD2DEG;  
 }
 
 
@@ -113,5 +126,4 @@ AltAzCoords AlignmentModel::trueSkyToMount(const AltAzCoords& sky) const {
     Eigen::Vector3d vm = R_.transpose() * vs;   // inverse rotation
     return vecToAltAz(vm);
 }
-
 

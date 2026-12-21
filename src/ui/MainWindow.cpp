@@ -80,6 +80,21 @@ void MainWindow::setupConnections()
     connect(mountTab, &MountTab::locationSetRequested,
             this, &MainWindow::locationSetRequested);
 
+    connect(mountTab, &MountTab::syncToStarRequested,
+            this, &MainWindow::syncToStarRequested);
+
+    connect(mountTab, &MountTab::resetAlignmentRequested,
+            this, &MainWindow::resetAlignmentRequested);
+
+    connect(mountTab, &MountTab::solveAlignmentRequested,
+            this, &MainWindow::solveAlignmentRequested);
+
+    connect(mountTab, &MountTab::gotoTargetRequested,
+            this, &MainWindow::gotoTargetRequested);
+
+    connect(mountTab, &MountTab::gotoHomeRequested,
+            this, &MainWindow::gotoHomeRequested);
+
     connect(mountTab, &MountTab::slewBtnPressed,
             this, &MainWindow::slewBtnPressed);
 
@@ -197,6 +212,23 @@ void MainWindow::setMountConnected() {
 void MainWindow::setLocation(double latitude, double longitude, double altitude) {
     mountTab->setLocation(latitude, longitude, altitude);
 }
+
+void MainWindow::updateStarsList(const std::vector<Star>& stars) {
+    mountTab->updateStarsList(stars);
+}
+
+void MainWindow::syncStarAdded(int sampleSize) {
+    mountTab->syncStarAdded(sampleSize);
+}
+
+void MainWindow::samplesCollected() {
+    mountTab->samplesCollected();
+}
+
+void MainWindow::alignmentModelSolved() {
+    mountTab->alignmentModelSolved();
+}
+
 void MainWindow::setSlewSpeed(int siderealSpeed, bool min, bool max) {
     mountTab->setSlewSpeed(siderealSpeed, min, max);
 }

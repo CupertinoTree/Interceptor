@@ -44,13 +44,14 @@ public:
     double maxRate() const { return mount.get_max_rate(); }
 
     void gotoAltAzDeg(double altDeg, double azDeg);
-
-    //AlignmentModel alignmentModel;
+    void gotoHome();
     
     AltAzCoords getCurrentTrueAltAz();
     AltAzCoords getCurrentRawAltAz();
     void syncToAltAz(double trueAltDeg, double trueAzDeg);
     bool solveAlignmentModel();
+    void clearAlignmentModel();
+    int getAlignmentSampleSize();
 
 private:
     uint32_t raEncoder();
@@ -59,6 +60,8 @@ private:
     void getEncodersDeg(double &azDeg, double &altDeg);
     long altDegToSteps(double altDeg);
     long azDegToSteps(double azDeg);
+
+    AlignmentModel alignmentModel;
 
 private:
     bool openSerial(std::string &portPath, int baud);

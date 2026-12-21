@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include "Enums.h"
+#include "CelestialModel.h"
 
 class QLabel;
 class QPushButton;
@@ -16,11 +17,20 @@ public:
 
     void setMountConnected();
     void setLocation(double latitude, double longitude, double altitude);
+    void updateStarsList(const std::vector<Star>& stars);
+    void syncStarAdded(int sampleSize);
+    void samplesCollected();
+    void alignmentModelSolved();
     void setSlewSpeed(int siderealSpeed, bool min, bool max);
 
 signals:
     void mountConnectRequested(std::string port);
     void locationSetRequested(QString latitude, QString longitude, QString altitude);
+    void resetAlignmentRequested();
+    void syncToStarRequested(QString selectedStar);
+    void solveAlignmentRequested();
+    void gotoTargetRequested(QString raH, QString raM, QString raS, QString deD, QString deM, QString deS);
+    void gotoHomeRequested();
     void slewFasterRequested();
     void slewSlowerRequested();
     void stopSlewRequested();

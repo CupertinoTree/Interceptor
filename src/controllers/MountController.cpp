@@ -2,7 +2,8 @@
 #include "LocationManager.h"
 #include <iostream>
 
-MountController::MountController(QObject* parent): mount(new WaveMount()), mountState(MountState::idle) {
+MountController::MountController(QObject* parent): mount(new WaveMount()), mountState(MountState::idle), celestialModel() {
+    //connect signals and slots
 
 }
 
@@ -15,7 +16,7 @@ void MountController::connectMount(std::string port) {
         emit mountConnected();
         // store the connection information, the worker shouldn't (compare with cameraWorker)
     } else {
-        //emit mountConnectionError
+        emit errorMessage("connectMount:: Failed to connect to mount on port: " + QString::fromStdString(port));
     }
 }
 
@@ -46,6 +47,7 @@ void MountController::setLocation(QString latitude, QString longitude, QString a
     }
 
     LocationManager::setLocation(lat, lon, alt);
+    updateStarsList(GeoLocation{lat, lon, alt, true});
     emit locationSet(lat, lon, alt);
 }
 
@@ -56,12 +58,115 @@ void MountController::setDefaultLocation() {
     }
 
     GeoLocation loc = LocationManager::getLocation();
+    updateStarsList(loc);
     emit locationSet(loc.latitudeDeg, loc.longitudeDeg, loc.altitudeM);
+}
+
+void MountController::updateStarsList(GeoLocation loc) {
+    celestialModel.updateStarsLocation(loc);
+
+    std::vector<Star> visibleStars = celestialModel.stars;
+
+    //Erase stars that are not visible (alt < 10°)
+    for (auto it = visibleStars.begin(); it != visibleStars.end(); ) {
+        if (it->altAz.alt < 10.0) {
+            it = visibleStars.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    //Sort the stars by altitude (highest first)
+    std::sort(visibleStars.begin(), visibleStars.end(), [](const Star& a, const Star& b) {
+        return a.altAz.alt > b.altAz.alt;
+    });
+
+    emit starsListUpdated(visibleStars);
+
+    // We need to reset the alignment model and samples
+    resetAlignment();
+}
+
+void MountController::syncToStar(QString selectedStar) {
+
+    //Find the star in the celestialModel.stars vector
+    auto it = std::find_if(celestialModel.stars.begin(), celestialModel.stars.end(), [&](const Star& star) {
+        return QString::fromStdString(star.name) == selectedStar;
+    });
+
+    if (it != celestialModel.stars.end()) {
+        //We found the star, now we can sync the mount to its current Alt/Az
+        AltAzCoords altAz = celestialModel.getAltAzFromRaDec(it->ra.toDegrees(), it->dec.toDegrees(), LocationManager::getLocation(), libsgp4::DateTime::Now(false));
+        
+        try {
+            mount->syncToAltAz(altAz.alt, altAz.az);
+            emit syncStarAdded(mount->getAlignmentSampleSize());
+
+            if (mount->getAlignmentSampleSize() == 3) {
+                emit samplesCollected();
+            }
+        } catch (const std::exception& e) {
+            emit errorMessage("syncToStar:: " + QString::fromStdString(e.what()));
+        }
+    } else {
+        emit errorMessage("syncToStar:: Selected star not found in the stars list.");
+    }
+}
+
+void MountController::solveAlignmentModel() {
+    if (mount->getAlignmentSampleSize() != 3) {
+        emit errorMessage("solveAlignmentModel:: You need 3 samples to solve the alignment model.");
+        return;
+    } 
+
+    if (mount->solveAlignmentModel()) {
+        emit alignmentModelSolved();
+    } else {
+        emit errorMessage("solveAlignmentModel:: Failed to solve the alignment model. Please ensure you have enough samples and they are accurate.");
+    }
+}
+
+void MountController::resetAlignment() {
+    //Reset the alignment model and clear the samples
+    mount->clearAlignmentModel();
+}
+
+void MountController::gotoTarget(QString raH, QString raM, QString raS, QString deD, QString deM, QString deS) {
+    //if (mountState != MountState::idle) { return; }
+    //Incorporate mount state logic
+
+    //Convert RA/DEC to degrees
+    HMSCoords ra{raH.toInt(), raM.toInt(), raS.toDouble()};
+    DMSCoords dec{deD.toInt(), deM.toInt(), deS.toDouble()};
+
+    double raDeg = ra.toDegrees();
+    double decDeg = dec.toDegrees();
+
+    GeoLocation loc = LocationManager::getLocation();
+    libsgp4::DateTime dt = libsgp4::DateTime::Now(false);
+
+    AltAzCoords altAz = celestialModel.getAltAzFromRaDec(raDeg, decDeg, loc, dt);
+
+    try {
+        mount->gotoAltAzDeg(altAz.alt, altAz.az);
+        //mountState = MountState::gotoInProgress;
+    } catch (const std::exception& e) {
+        emit errorMessage("gotoTarget:: " + QString::fromStdString(e.what()));
+    }
+}
+
+void MountController::gotoHome() {
+    try {
+        mount->gotoHome();
+        //mountState = MountState::gotoInProgress;
+    } catch (const std::exception& e) {
+        emit errorMessage("gotoHome:: " + QString::fromStdString(e.what()));
+    }
 }
 
 void MountController::slewMount(SlewDirection direction) {
     //Check Mount status, is it doing a GOTO ?
-    //Are we doing tracking?
+    //Are we tracking?
 
     //Are we connected to the mount?
 
