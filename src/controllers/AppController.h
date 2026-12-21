@@ -37,8 +37,14 @@ private slots:
     void onDefineLRRequested();
     void onROIResetRequested();
     void onAutodetectTargetRequested();
+
     void onMountConnectRequested(std::string port);
     void onLocationSetRequested(QString latitude, QString longitude, QString altitude);
+    void onSyncToStarRequested(QString selectedStar);
+    void onSolveAlignmentRequested();
+    void onGotoTargetRequested(QString raH, QString raM, QString raS, QString deD, QString deM, QString deS);
+    void onGotoHomeRequested(); 
+    void onResetAlignmentRequested();
     void onSlewBtnPressed(SlewDirection direction);
     void onSlewBtnReleased();
     void onSlewFasterRequested();

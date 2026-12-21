@@ -6,9 +6,7 @@
 #include <iostream>
 #include <stdexcept>
 
-WaveMount::WaveMount()
-{
-}
+WaveMount::WaveMount() = default;
 
 WaveMount::~WaveMount()
 {
@@ -132,19 +130,26 @@ void WaveMount::gotoAltAzDeg(double altDeg, double azDeg)
         return;
     }
 
-    /*if (alignmentModel.solved) {
+    if (alignmentModel.solved) {
         AltAzCoords trueCoords{altDeg, azDeg};
         AltAzCoords mountCoords = alignmentModel.trueSkyToMount(trueCoords);
         altDeg = mountCoords.alt;
         azDeg = mountCoords.az;
 
         std::cout << "gotoAltAzDeg:: Corrected Mount Alt/Az: Altitude = " << altDeg << ", Azimuth = " << azDeg << std::endl;
-    }*/
+    }
 
     long altSteps = altDegToSteps(altDeg);
     long azSteps  = azDegToSteps(azDeg);
     std::cout << "gotoAltAzDeg:: Going to Alt/Az: Altitude = " << altSteps << "°, Azimuth = " << azSteps << "°" << std::endl;
     gotoSteps(azSteps, altSteps);
+}
+
+void WaveMount::gotoHome() {
+    //If we were to do this, and the mount had done several complete turns, it would do the same amount of turns to get back home:
+    gotoSteps(zeroAzEncoder, zeroAltEncoder);
+    // So instead we have to calculate the encoder position that taking into account the modulo of the total encoder steps, so that it goes to the nearest home position:
+    //tgotoSteps(zeroAzEncoder % totalAzEncoder, zeroAltEncoder % totalAltEncoder);
 }
 
 long WaveMount::altDegToSteps(double altDeg)
@@ -269,11 +274,11 @@ uint32_t WaveMount::deEncoder()
     return mount.GetDEEncoder();
 }
 
-//bool WaveMount::isInSafeAltitude() {
-//    return currentAltDeg >= 0.0 && currentAltDeg <= 90.0;
-//}
+bool WaveMount::isInSafeAltitude() {
+    return currentAltDeg >= 0.0 && currentAltDeg <= 90.0;
+}
 
-/*AltAzCoords WaveMount::getCurrentTrueAltAz() {
+AltAzCoords WaveMount::getCurrentTrueAltAz() {
     double azDeg, altDeg;
     getEncodersDeg(azDeg, altDeg);
 
@@ -288,7 +293,7 @@ uint32_t WaveMount::deEncoder()
     } else {
         return getCurrentRawAltAz();
     }
-}*/
+}
 
 AltAzCoords WaveMount::getCurrentRawAltAz() {
     double azDeg, altDeg;
@@ -327,11 +332,19 @@ double WaveMount::EncoderToDegrees(uint32_t step, uint32_t initstep, uint32_t to
     return angle;   // Always 0–360°, no hemisphere logic
 }
 
-/*void WaveMount::syncToAltAz(double trueAltDeg, double trueAzDeg) {
+void WaveMount::syncToAltAz(double trueAltDeg, double trueAzDeg) {
     getCurrentRawAltAz();
     alignmentModel.addSample(AltAzCoords{trueAltDeg, trueAzDeg}, AltAzCoords{currentAltDeg, currentAzDeg});
 }
 
 bool WaveMount::solveAlignmentModel() {
     return alignmentModel.solve();
-}*/
+}
+
+void WaveMount::clearAlignmentModel() {
+    alignmentModel.clearSamples();
+}
+
+int WaveMount::getAlignmentSampleSize() {
+    return alignmentModel.getSampleSize();
+}

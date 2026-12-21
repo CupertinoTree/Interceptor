@@ -4,6 +4,7 @@
 #include <QWidget>
 #include "model/Enums.h"
 #include "model/Vision.h"
+#include "model/CelestialModel.h"
 
 class QLabel;
 class QSlider;
@@ -38,6 +39,10 @@ public:
 
     void setMountConnected();
     void setLocation(double latitude, double longitude, double altitude);
+    void updateStarsList(const std::vector<Star>& stars);
+    void syncStarAdded(int sampleSize);
+    void samplesCollected();
+    void alignmentModelSolved();
     void setSlewSpeed(int siderealSpeed, bool min, bool max);
 
 signals:
@@ -54,6 +59,11 @@ signals:
     //MountTab to AppController
     void mountConnectRequested(std::string port);
     void locationSetRequested(QString latitude, QString longitude, QString altitude);
+    void syncToStarRequested(QString selectedStar);
+    void resetAlignmentRequested();
+    void solveAlignmentRequested();
+    void gotoTargetRequested(QString raH, QString raM, QString raS, QString deD, QString deM, QString deS);
+    void gotoHomeRequested();
     void slewBtnPressed(SlewDirection direction);
     void slewBtnReleased();
     void slewFasterRequested();
